@@ -1,50 +1,62 @@
 ``` mermaid
 classDiagram
-    %% ── Notification subsystem ──────────────────────────────────────
+     %% ── Notification subsystem ──────────────────────────────────────
     class NotificationChannelStrategy {
         <<Interface>>
-        +sendTo(to: User, confirmationLink: String, event: Event) void
-        +sendTo(to: User, event: Event) void
+        +sendTo(to: User, notification: Notification, context: NotificationContext) void
     }
     class NotificationService {
-        -communicationStrategy: NotificationChannelStrategy
-        +setCommunicationChannelStrategy(strat: NotificationChannelStrategy)
-        +sendMessage(to: User, notificationType: NotificationType)
+        +sendMessage(channel: NotificationChannel, notificationType: NotificationType, to: User, event: Event, confirmationLink: String) void
     }
     class EmailCommunicationStrategy
-    class SMSCommunicationStrategy
+    class SmsCommunicationStrategy
 
     class NotificationFactory {
         <<Interface>>
-        +createReservationConfirmation() String
-        +createReservationCancellation() String
+        +createReservationConfirmation() Notification
+        +createReservationCancellation() Notification
     }
     class NotificationType {
         <<enumeration>>
         CONFIRM_RESERVATION
         CANCEL_RESERVATION
     }
-    class EmailNotificationFactory {
-        +create(notificationType: NotificationType) Notification
-    }
-    class SMSNotificationFactory {
-        +create(notificationType: NotificationType) Notification
+    class NotificationChannel {
+        <<enumeration>>
+        EMAIL
+        SMS
     }
     class Notification {
         <<Interface>>
-        +buildMessage() String
+        +subject(context: NotificationContext) String
+        +body(context: NotificationContext) String
     }
-    class CancelReservationContent
     class ConfirmReservationContent
+    class CancelReservationContent
+    class EmailNotificationFactory
+    class SmsNotificationFactory
+    class NotificationContext {
+        +user: User
+        +event: Event
+        +confirmationLink: String
+        +hasConfirmationLink() boolean
+    }
 
     NotificationChannelStrategy <|.. EmailCommunicationStrategy
-    NotificationChannelStrategy <|.. SMSCommunicationStrategy
-    NotificationService --> NotificationChannelStrategy
+    NotificationChannelStrategy <|.. SmsCommunicationStrategy
+    NotificationService --> EmailCommunicationStrategy
+    NotificationService --> SmsCommunicationStrategy
+    NotificationService --> EmailNotificationFactory
+    NotificationService --> SmsNotificationFactory
     NotificationFactory <|.. EmailNotificationFactory
-    NotificationFactory <|.. SMSNotificationFactory
-    Notification <|.. CancelReservationContent
+    NotificationFactory <|.. SmsNotificationFactory
     Notification <|.. ConfirmReservationContent
+    Notification <|.. CancelReservationContent
     NotificationService ..> NotificationType
+    NotificationService ..> NotificationChannel
+    NotificationService --> NotificationContext
+    NotificationContext --> User
+    NotificationContext --> Event
 
     %% ── Auth / Permission ───────────────────────────────────────────
     class JWTService
