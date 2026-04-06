@@ -1,5 +1,3 @@
-# External APIs
-
 Our application integrates with two external APIs to handle user notifications efficiently and reliably:
 
 ## Resend (Email Notifications)
