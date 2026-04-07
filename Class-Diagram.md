@@ -2,62 +2,88 @@
 classDiagram
      %% ── Notification subsystem ──────────────────────────────────────
     class NotificationChannelStrategy {
-        <<Interface>>
-        +sendTo(to: User, notification: Notification, context: NotificationContext) void
-    }
-    class NotificationService {
-        +sendMessage(channel: NotificationChannel, notificationType: NotificationType, to: User, event: Event, confirmationLink: String) void
-    }
-    class EmailCommunicationStrategy
-    class SmsCommunicationStrategy
+    <<Interface>>
+    +sendTo(to: User, notification: Notification, context: NotificationContext) void
+  }
 
-    class NotificationFactory {
-        <<Interface>>
-        +createReservationConfirmation() Notification
-        +createReservationCancellation() Notification
-    }
-    class NotificationType {
-        <<enumeration>>
-        CONFIRM_RESERVATION
-        CANCEL_RESERVATION
-    }
-    class NotificationChannel {
-        <<enumeration>>
-        EMAIL
-        SMS
-    }
-    class Notification {
-        <<Interface>>
-        +subject(context: NotificationContext) String
-        +body(context: NotificationContext) String
-    }
-    class ConfirmReservationContent
-    class CancelReservationContent
-    class EmailNotificationFactory
-    class SmsNotificationFactory
-    class NotificationContext {
-        +user: User
-        +event: Event
-        +confirmationLink: String
-        +hasConfirmationLink() boolean
-    }
+  class NotificationService {
+    <<Interface>>
+    +sendMessage(channel: NotificationChannel, notificationType: NotificationType, to: User, event: Event, confirmationLink: String) void
+  }
 
-    NotificationChannelStrategy <|.. EmailCommunicationStrategy
-    NotificationChannelStrategy <|.. SmsCommunicationStrategy
-    NotificationService --> EmailCommunicationStrategy
-    NotificationService --> SmsCommunicationStrategy
-    NotificationService --> EmailNotificationFactory
-    NotificationService --> SmsNotificationFactory
-    NotificationFactory <|.. EmailNotificationFactory
-    NotificationFactory <|.. SmsNotificationFactory
-    Notification <|.. ConfirmReservationContent
-    Notification <|.. CancelReservationContent
-    NotificationService ..> NotificationType
-    NotificationService ..> NotificationChannel
-    NotificationService --> NotificationContext
-    NotificationContext --> User
-    NotificationContext --> Event
+  class NotificationServiceImpl {
+    +sendMessage(channel: NotificationChannel, notificationType: NotificationType, to: User, event: Event, confirmationLink: String) void
+  }
 
+  class EmailCommunicationStrategy
+  class SmsCommunicationStrategy
+
+  class NotificationFactory {
+    <<Interface>>
+    +createReservationConfirmation() Notification
+    +createReservationCancellation() Notification
+  }
+  class EmailNotificationFactory
+  class SmsNotificationFactory
+
+  class Notification {
+    <<Interface>>
+    +subject(context: NotificationContext) String
+    +body(context: NotificationContext) String
+  }
+  class ConfirmReservationContent
+  class CancelReservationContent
+
+  class NotificationType {
+    <<enumeration>>
+    CONFIRM_RESERVATION
+    CANCEL_RESERVATION
+  }
+  class NotificationChannel {
+    <<enumeration>>
+    EMAIL
+    SMS
+  }
+
+  class NotificationContext {
+    +user: User
+    +event: Event
+    +confirmationLink: String
+    +hasConfirmationLink() boolean
+  }
+
+  %% Adapter seam
+  class EmailSender {
+    <<Interface>>
+    +sendEmail(from: String, to: String, subject: String, htmlBody: String) String
+  }
+  class SmsSender {
+    <<Interface>>
+    +sendSms(to: String, from: String, body: String) String
+  }
+  class ResendEmailAdapter
+  class TwilioSmsAdapter
+
+  NotificationService <|.. NotificationServiceImpl
+  NotificationChannelStrategy <|.. EmailCommunicationStrategy
+  NotificationChannelStrategy <|.. SmsCommunicationStrategy
+
+  NotificationFactory <|.. EmailNotificationFactory
+  NotificationFactory <|.. SmsNotificationFactory
+
+  Notification <|.. ConfirmReservationContent
+  Notification <|.. CancelReservationContent
+
+  NotificationServiceImpl --> NotificationChannelStrategy
+  NotificationServiceImpl --> NotificationFactory
+  NotificationServiceImpl ..> NotificationType
+  NotificationServiceImpl ..> NotificationChannel
+  NotificationServiceImpl --> NotificationContext
+
+  EmailCommunicationStrategy --> EmailSender
+  SmsCommunicationStrategy --> SmsSender
+  EmailSender <|.. ResendEmailAdapter
+  SmsSender <|.. TwilioSmsAdapter
     %% ── Auth / Permission ───────────────────────────────────────────
     class JWTService
     class AuthService
